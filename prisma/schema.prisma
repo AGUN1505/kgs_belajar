@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         String   @default("LEARNER")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  sessions       Session[]
+  profile        PlayerProfile?
+  lessonProgress LessonProgress[]
+  submissions    QuestSubmission[]
+  achievements   UserAchievement[]
+  xpTransactions XPTransaction[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PlayerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  displayName String
+  roleLabel   String   @default("Petualang Pemula")
+  avatarId    String   @default("coder-emerald")
+  bio         String   @default("")
+  totalXp     Int      @default(0)
+  level       Int      @default(1)
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model World {
+  id                    String   @id @default(cuid())
+  slug                  String   @unique
+  order                 Int      @unique
+  name                  String
+  subtitle              String
+  focusSummary          String
+  learningOutcome       String
+  topicsJson            String
+  xpTotal               Int
+  landingStatus         String   @default("available")
+  prerequisiteWorldSlug String?
+  prerequisiteText      String
+  accentTone            String   @default("primary")
+  artworkSrc            String
+  artworkAlt            String
+  mapCoordinateJson     String
+  publishStatus         String   @default("PUBLISHED")
+  updatedAt             DateTime @updatedAt
+
+  chapters Chapter[]
+}
+
+model Chapter {
+  id            String @id @default(cuid())
+  worldId       String
+  order         Int
+  title         String
+  topicTag      String
+  publishStatus String @default("PUBLISHED")
+
+  world  World   @relation(fields: [worldId], references: [id], onDelete: Restrict)
+  lesson Lesson?
+  quest  Quest?
+
+  @@unique([worldId, order])
+}
+
+model Lesson {
+  id               String   @id @default(cuid())
+  chapterId        String   @unique
+  slug             String   @unique
+  title            String
+  estimatedMinutes Int
+  xpReward         Int      @default(10)
+  contentJson      String
+  publishStatus    String   @default("PUBLISHED")
+  updatedAt        DateTime @updatedAt
+
+  chapter  Chapter          @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  progress LessonProgress[]
+}
+
+model Quest {
+  id               String   @id @default(cuid())
+  chapterId        String   @unique
+  slug             String   @unique
+  title            String
+  summary          String
+  xpReward         Int      @default(50)
+  estimatedMinutes Int
+  previewTheme     String   @default("dark")
+  scenarioTag      String
+  brief            String
+  starterHtml      String
+  starterCss       String
+  criteriaJson     String
+  hintsJson        String
+  publishStatus    String   @default("PUBLISHED")
+  updatedAt        DateTime @updatedAt
+
+  chapter     Chapter           @relation(fields: [chapterId], references: [id], onDelete: Restrict)
+  testCases   QuestTestCase[]
+  submissions QuestSubmission[]
+}
+
+model QuestTestCase {
+  id            String  @id @default(cuid())
+  questId       String
+  codeId        String
+  order         Int
+  title         String
+  description   String
+  category      String
+  viewportWidth Int?
+  ruleJson      String
+  failureHint   String
+
+  quest Quest @relation(fields: [questId], references: [id], onDelete: Cascade)
+
+  @@unique([questId, codeId])
+  @@index([questId, order])
+}
+
+model LessonProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  lessonId    String
+  status      String    @default("not_started")
+  completedAt DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+model QuestSubmission {
+  id                String   @id @default(cuid())
+  userId            String
+  questId           String
+  status            String
+  htmlCode          String
+  cssCode           String
+  passed            Boolean  @default(false)
+  passedTests       Int      @default(0)
+  totalTests        Int      @default(0)
+  resultsJson       String   @default("[]")
+  isLatestDraft     Boolean  @default(false)
+  isPassingSnapshot Boolean  @default(false)
+  submittedAt       DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quest Quest @relation(fields: [questId], references: [id], onDelete: Restrict)
+
+  @@index([userId, questId, updatedAt])
+}
+
+model Achievement {
+  id            String @id @default(cuid())
+  code          String @unique
+  slug          String @unique
+  title         String
+  description   String
+  criteriaText  String
+  ruleType      String
+  ruleTarget    String
+  ruleThreshold Int
+  xpBonus       Int
+  tone          String
+  iconName      String
+  publishStatus String @default("PUBLISHED")
+
+  unlockedBy UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+model XPTransaction {
+  id             String   @id @default(cuid())
+  userId         String
+  idempotencyKey String
+  sourceType     String
+  sourceSlug     String
+  title          String
+  xpAmount       Int
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+}

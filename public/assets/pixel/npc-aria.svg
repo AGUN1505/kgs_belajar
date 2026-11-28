@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="64" height="64" shape-rendering="crispEdges">
+  <rect width="24" height="24" fill="#1F2937" />
+  <rect x="1" y="1" width="22" height="22" fill="#111827" />
+  <!-- Hair & Emerald Headband (Aria - Pemandu HTML Village) -->
+  <rect x="6" y="3" width="12" height="4" fill="#A78BFA" />
+  <rect x="5" y="6" width="14" height="2" fill="#69D391" />
+  <rect x="5" y="8" width="2" height="6" fill="#A78BFA" />
+  <rect x="17" y="8" width="2" height="6" fill="#A78BFA" />
+  <!-- Face -->
+  <rect x="7" y="8" width="10" height="7" fill="#F9FAFB" />
+  <rect x="9" y="10" width="2" height="2" fill="#111827" />
+  <rect x="13" y="10" width="2" height="2" fill="#111827" />
+  <rect x="10" y="13" width="4" height="1" fill="#69D391" />
+  <!-- Guide Tunic & Gold Brooch -->
+  <rect x="6" y="15" width="12" height="2" fill="#69D391" />
+  <rect x="5" y="17" width="14" height="6" fill="#2F7A4D" />
+  <rect x="10" y="17" width="4" height="6" fill="#283449" />
+  <rect x="11" y="18" width="2" height="2" fill="#F4C96B" />
+</svg>

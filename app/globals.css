@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  /* Palet inti PRD */
+  --color-bg: #111827;
+  --color-surface: #1F2937;
+  --color-surface-elevated: #283449;
+  --color-primary: #69D391;
+  --color-primary-hover: #7FDE9F;
+  --color-primary-ink: #0B1F14;
+  --color-secondary: #78BCEB;
+  --color-secondary-hover: #93CAEF;
+  --color-secondary-ink: #091A29;
+  --color-gold: #F4C96B;
+  --color-gold-ink: #1F1605;
+  --color-purple: #A78BFA;
+  --color-purple-ink: #170F2B;
+  --color-text: #F9FAFB;
+  --color-muted: #A1AAB8;
+
+  /* Token semantik & kontras aksesibel */
+  --color-border: #374151;
+  --color-border-strong: #4B5563;
+  --color-danger: #F87171;
+  --color-danger-surface: #3B1A1E;
+  --color-warning: #FBBF24;
+  --color-warning-surface: #362A14;
+  --color-success-surface: #143225;
+  --color-info-surface: #152B3D;
+  --color-focus-ring: #78BCEB;
+
+  /* Alias kompatibilitas template starter */
+  --background: var(--color-bg);
+  --foreground: var(--color-text);
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-surface-elevated: var(--color-surface-elevated);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-ink: var(--color-primary-ink);
+  --color-secondary: var(--color-secondary);
+  --color-secondary-hover: var(--color-secondary-hover);
+  --color-secondary-ink: var(--color-secondary-ink);
+  --color-gold: var(--color-gold);
+  --color-gold-ink: var(--color-gold-ink);
+  --color-purple: var(--color-purple);
+  --color-purple-ink: var(--color-purple-ink);
+  --color-text: var(--color-text);
+  --color-muted: var(--color-muted);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+  --color-danger: var(--color-danger);
+  --color-danger-surface: var(--color-danger-surface);
+  --color-warning: var(--color-warning);
+  --color-warning-surface: var(--color-warning-surface);
+  --color-success-surface: var(--color-success-surface);
+  --color-info-surface: var(--color-info-surface);
+  --color-focus-ring: var(--color-focus-ring);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --font-sans: var(--font-ui-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ui-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-pixel: var(--font-ui-pixel), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+}
+
+.pixel-frame {
+  box-shadow:
+    inset 0 1px 0 0 rgba(249, 250, 251, 0.08),
+    0 4px 0 0 rgba(11, 15, 25, 0.55);
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 60;
+  border-radius: 0.5rem;
+  background-color: var(--color-primary);
+  color: var(--color-primary-ink);
+  padding: 0.625rem 1rem;
+  font-weight: 700;
+  transition: top 150ms ease;
+}
+
+.skip-link:focus-visible {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
