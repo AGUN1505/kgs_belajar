@@ -19,13 +19,22 @@ export function normalizePrismaDatabaseUrl(rawUrl?: string): string | undefined 
     const parsed = new URL(trimmed);
     const isPostgres =
       parsed.protocol === "postgresql:" || parsed.protocol === "postgres:";
-    if (
-      isPostgres &&
-      parsed.port === "6543" &&
-      !parsed.searchParams.has("pgbouncer")
-    ) {
-      parsed.searchParams.set("pgbouncer", "true");
-      return parsed.toString();
+    if (isPostgres && parsed.port === "6543") {
+      let changed = false;
+      if (!parsed.searchParams.has("pgbouncer")) {
+        parsed.searchParams.set("pgbouncer", "true");
+        changed = true;
+      }
+      if (
+        process.env.VERCEL === "1" &&
+        !parsed.searchParams.has("connection_limit")
+      ) {
+        parsed.searchParams.set("connection_limit", "1");
+        changed = true;
+      }
+      if (changed) {
+        return parsed.toString();
+      }
     }
     return trimmed;
   } catch {

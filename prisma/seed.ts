@@ -44,7 +44,9 @@ const prisma = new PrismaClient(
 );
 
 async function main() {
-  await seedDatabase(prisma, { includeDemoUsers: true });
+  await seedDatabase(prisma, {
+    includeDemoUsers: process.env.NODE_ENV !== "production",
+  });
   console.log("[seed] Kurikulum awal dan data development berhasil ditanam.");
 }
 
