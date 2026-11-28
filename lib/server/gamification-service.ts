@@ -61,6 +61,68 @@ export interface QuestSubmitTestResultInput {
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
+interface WorldStateProgressSets {
+  completedLessonIds: Set<string>;
+  passedQuestIds: Set<string>;
+  inProgressQuestSlugs: Set<string>;
+}
+
+function buildUserProgressSets(
+  lessonRows: ReadonlyArray<{ lessonId: string; lesson: { slug: string } }>,
+  submissionRows: ReadonlyArray<{
+    questId: string;
+    passed: boolean;
+    quest: { slug: string };
+  }>,
+) {
+  const completedLessonIds = new Set(lessonRows.map((r) => r.lessonId));
+  const completedLessonSlugs = new Set(lessonRows.map((r) => r.lesson.slug));
+  const passedQuestIds = new Set(
+    submissionRows.filter((r) => r.passed).map((r) => r.questId),
+  );
+  const passedQuestSlugs = new Set(
+    submissionRows.filter((r) => r.passed).map((r) => r.quest.slug),
+  );
+  const inProgressQuestSlugs = new Set(
+    submissionRows
+      .filter((r) => !r.passed && !passedQuestIds.has(r.questId))
+      .map((r) => r.quest.slug),
+  );
+
+  return {
+    completedLessonIds,
+    completedLessonSlugs,
+    passedQuestIds,
+    passedQuestSlugs,
+    inProgressQuestSlugs,
+  };
+}
+
+async function fetchPublishedWorldsForState(db: DbClient) {
+  return db.world.findMany({
+    where: { publishStatus: "PUBLISHED" },
+    orderBy: { order: "asc" },
+    include: {
+      chapters: {
+        where: { publishStatus: "PUBLISHED" },
+        orderBy: { order: "asc" },
+        include: {
+          lesson: {
+            select: { id: true, slug: true, publishStatus: true },
+          },
+          quest: {
+            select: { id: true, slug: true, publishStatus: true },
+          },
+        },
+      },
+    },
+  });
+}
+
+type PublishedWorldForState = Awaited<
+  ReturnType<typeof fetchPublishedWorldsForState>
+>[number];
+
 async function getCompletedSlugsForUser(db: DbClient, userId?: string) {
   if (!userId) {
     return {
@@ -90,55 +152,16 @@ async function getCompletedSlugsForUser(db: DbClient, userId?: string) {
     }),
   ]);
 
-  const completedLessonIds = new Set(lessonRows.map((r) => r.lessonId));
-  const completedLessonSlugs = new Set(lessonRows.map((r) => r.lesson.slug));
-  const passedQuestIds = new Set(
-    submissionRows.filter((r) => r.passed).map((r) => r.questId),
-  );
-  const passedQuestSlugs = new Set(
-    submissionRows.filter((r) => r.passed).map((r) => r.quest.slug),
-  );
-  const inProgressQuestSlugs = new Set(
-    submissionRows
-      .filter((r) => !r.passed && !passedQuestIds.has(r.questId))
-      .map((r) => r.quest.slug),
-  );
-
-  return {
-    completedLessonIds,
-    completedLessonSlugs,
-    passedQuestIds,
-    passedQuestSlugs,
-    inProgressQuestSlugs,
-  };
+  return buildUserProgressSets(lessonRows, submissionRows);
 }
 
-export async function computeServerWorldStates(
-  db: DbClient,
-  userId?: string,
-): Promise<ServerWorldSummary[]> {
-  const [worlds, progress] = await Promise.all([
-    db.world.findMany({
-      where: { publishStatus: "PUBLISHED" },
-      orderBy: { order: "asc" },
-      include: {
-        chapters: {
-          where: { publishStatus: "PUBLISHED" },
-          orderBy: { order: "asc" },
-          include: {
-            lesson: {
-              select: { id: true, slug: true, publishStatus: true },
-            },
-            quest: {
-              select: { id: true, slug: true, publishStatus: true },
-            },
-          },
-        },
-      },
-    }),
-    getCompletedSlugsForUser(db, userId),
-  ]);
-
+/**
+ * Menghitung status progres seluruh dunia dari daftar world & himpunan progres pengguna tanpa query berulang.
+ */
+function buildServerWorldStates(
+  worlds: readonly PublishedWorldForState[],
+  progress: WorldStateProgressSets,
+): ServerWorldSummary[] {
   const publishedQuestIdsByWorldSlug = new Map<string, string[]>();
   for (const w of worlds) {
     const qIds = w.chapters
@@ -225,6 +248,18 @@ export async function computeServerWorldStates(
       completedChapters,
     };
   });
+}
+
+export async function computeServerWorldStates(
+  db: DbClient,
+  userId?: string,
+): Promise<ServerWorldSummary[]> {
+  const [worlds, progress] = await Promise.all([
+    fetchPublishedWorldsForState(db),
+    getCompletedSlugsForUser(db, userId),
+  ]);
+
+  return buildServerWorldStates(worlds, progress);
 }
 
 async function isWorldUnlockedForUser(
@@ -865,27 +900,31 @@ export async function submitQuestAtomic(
 export async function getPlayerSummary(db: PrismaClient, userId: string) {
   const [
     profile,
-    worldProgress,
-    lessonDone,
-    passedSubs,
-    allUserSubs,
+    worlds,
+    lessonRows,
+    submissionRows,
     xpHistory,
     unlockedAch,
     allAch,
   ] = await Promise.all([
     db.playerProfile.findUniqueOrThrow({ where: { userId } }),
-    computeServerWorldStates(db, userId),
+    fetchPublishedWorldsForState(db),
     db.lessonProgress.findMany({
       where: { userId, status: "completed" },
-      select: { lesson: { select: { slug: true } } },
+      select: {
+        lessonId: true,
+        lesson: { select: { slug: true } },
+      },
     }),
     db.questSubmission.findMany({
-      where: { userId, passed: true, isPassingSnapshot: true },
-      select: { quest: { select: { slug: true } } },
-    }),
-    db.questSubmission.findMany({
-      where: { userId, isLatestDraft: true, passed: false },
-      select: { quest: { select: { slug: true } } },
+      where: { userId },
+      select: {
+        questId: true,
+        passed: true,
+        isLatestDraft: true,
+        isPassingSnapshot: true,
+        quest: { select: { slug: true } },
+      },
     }),
     db.xPTransaction.findMany({
       where: { userId },
@@ -900,11 +939,19 @@ export async function getPlayerSummary(db: PrismaClient, userId: string) {
     db.achievement.count({ where: { publishStatus: "PUBLISHED" } }),
   ]);
 
-  const completedLessonSlugs = lessonDone.map((l) => l.lesson.slug);
+  const progressSets = buildUserProgressSets(lessonRows, submissionRows);
+  const worldProgress = buildServerWorldStates(worlds, progressSets);
+  const completedLessonSlugs = lessonRows.map((l) => l.lesson.slug);
   const completedQuestSlugs = Array.from(
-    new Set(passedSubs.map((q) => q.quest.slug)),
+    new Set(
+      submissionRows
+        .filter((r) => r.passed && r.isPassingSnapshot)
+        .map((r) => r.quest.slug),
+    ),
   );
-  const inProgressQuestSlugs = allUserSubs.map((q) => q.quest.slug);
+  const inProgressQuestSlugs = submissionRows
+    .filter((r) => r.isLatestDraft && !r.passed)
+    .map((r) => r.quest.slug);
 
   return {
     profile: {

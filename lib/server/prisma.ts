@@ -25,12 +25,15 @@ export function normalizePrismaDatabaseUrl(rawUrl?: string): string | undefined 
         parsed.searchParams.set("pgbouncer", "true");
         changed = true;
       }
-      if (
-        process.env.VERCEL === "1" &&
-        !parsed.searchParams.has("connection_limit")
-      ) {
-        parsed.searchParams.set("connection_limit", "1");
-        changed = true;
+      if (process.env.VERCEL === "1") {
+        if (!parsed.searchParams.has("connection_limit")) {
+          parsed.searchParams.set("connection_limit", "5");
+          changed = true;
+        }
+        if (!parsed.searchParams.has("pool_timeout")) {
+          parsed.searchParams.set("pool_timeout", "20");
+          changed = true;
+        }
       }
       if (changed) {
         return parsed.toString();
